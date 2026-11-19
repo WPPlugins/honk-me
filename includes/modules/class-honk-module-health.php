@@ -148,7 +148,10 @@ final class Honk_Module_Health {
 					),
 					admin_url( 'plugins.php' )
 				);
-			}
+			},
+			// Sent right here, waiting at most 2 s: when a plugin fatals on every request, the loopback
+			// and WP-Cron fatal too, and a queued message would wait until the site works again.
+			array( 'deliver' => true )
 		);
 	}
 
@@ -339,8 +342,8 @@ final class Honk_Module_Health {
 	 */
 
 	/**
-	 * Automatic updates finished: failures are reported (Long honk), successes as installed
-	 * updates (Light honk).
+	 * Automatic updates finished: failures are reported (Long), successes as installed
+	 * updates (Info).
 	 *
 	 * @param array $results Results by type: core, plugin, theme, translation.
 	 * @return void

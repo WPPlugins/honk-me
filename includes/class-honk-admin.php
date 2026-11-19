@@ -54,7 +54,7 @@ final class Honk_Admin {
 	 * @return void
 	 */
 	public static function menu() {
-		add_options_page( __( 'Honk', 'honk-me' ), __( 'Honk', 'honk-me' ), self::CAPABILITY, self::PAGE, array( __CLASS__, 'render' ) );
+		add_options_page( __( 'Honk! Honk!', 'honk-me' ), __( 'Honk! Honk!', 'honk-me' ), self::CAPABILITY, self::PAGE, array( __CLASS__, 'render' ) );
 	}
 
 	/**
@@ -108,9 +108,9 @@ final class Honk_Admin {
 		}
 		printf(
 			'<div class="notice notice-info"><p>%s <a href="%s">%s</a></p></div>',
-			esc_html__( 'Honk is almost set up. Add your API key to start getting notifications.', 'honk-me' ),
+			esc_html__( 'Honk! Honk! is almost set up. Add your API key to start getting notifications.', 'honk-me' ),
 			esc_url( self::url() ),
-			esc_html__( 'Open Honk settings', 'honk-me' )
+			esc_html__( 'Open Honk! Honk! settings', 'honk-me' )
 		);
 	}
 
@@ -143,14 +143,14 @@ final class Honk_Admin {
 		if ( ! function_exists( 'wp_add_privacy_policy_content' ) ) {
 			return;
 		}
-		$text = '<p>' . esc_html__( 'This site uses Honk to notify the site owner about activity on the site, such as orders, form submissions and security alerts. These notifications are sent to the Honk service (honk-me.app) or to another Honk server the site owner chose.', 'honk-me' ) . '</p>'
-			. '<p>' . esc_html__( 'By default, these notifications contain no personal data: an order is described only by its number, total and number of items. If the site owner turns on “Include customer names and emails,” notifications can also include, depending on what the site owner chose for each event, the name, email address and phone number of a customer, user or commenter, a customer’s billing city and country, the text of comments, reviews and order notes, what was entered in forms, and the IP address of an administrator who signs in from a new device.', 'honk-me' ) . '</p>'
+		$text = '<p>' . esc_html__( 'This site uses Honk! Honk! to notify the site owner about activity on the site, such as orders, form submissions and security alerts. These notifications are sent to the Honk! Honk! service (honk-honk.app) or to another Honk! Honk! server the site owner chose.', 'honk-me' ) . '</p>'
+			. '<p>' . esc_html__( 'By default, these notifications contain no personal data: an order is described only by its number, total and number of items. If the site owner turns on “Include customer names and emails,” notifications can also include, depending on what the site owner chose for each event, the name, email address and phone number of a customer, user or commenter, a customer’s billing city and country, the text of comments, reviews and order notes, what was entered in forms, the username of an administrator who signs in or makes a change, and the IP address of an administrator who signs in from a new device.', 'honk-me' ) . '</p>'
 			. '<p>' . sprintf(
-				/* translators: %s: link to the Honk privacy policy */
-				esc_html__( 'Honk privacy policy: %s', 'honk-me' ),
-				'<a href="https://honk-me.app/privacy">https://honk-me.app/privacy</a>'
+				/* translators: %s: link to the Honk! Honk! privacy policy */
+				esc_html__( 'Honk! Honk! privacy policy: %s', 'honk-me' ),
+				'<a href="https://honk-honk.app/privacy">https://honk-honk.app/privacy</a>'
 			) . '</p>';
-		wp_add_privacy_policy_content( 'Honk', wp_kses_post( $text ) );
+		wp_add_privacy_policy_content( 'Honk! Honk!', wp_kses_post( $text ) );
 	}
 
 	/**
@@ -175,8 +175,8 @@ final class Honk_Admin {
 		$tab = self::current_tab();
 		?>
 		<div class="wrap honk-settings">
-			<h1><?php esc_html_e( 'Honk', 'honk-me' ); ?></h1>
-			<p class="honk-intro"><?php esc_html_e( 'Get this site’s orders, form entries and alerts in Honk, on your iPhone, Apple Watch and the web.', 'honk-me' ); ?></p>
+			<h1><?php esc_html_e( 'Honk! Honk!', 'honk-me' ); ?></h1>
+			<p class="honk-intro"><?php esc_html_e( 'Get this site’s orders, form entries and alerts in Honk! Honk!, on your iPhone, Apple Watch and the web.', 'honk-me' ); ?></p>
 			<nav class="nav-tab-wrapper wp-clearfix" aria-label="<?php esc_attr_e( 'Secondary menu', 'honk-me' ); ?>">
 				<a href="<?php echo esc_url( self::url() ); ?>" class="nav-tab<?php echo 'settings' === $tab ? ' nav-tab-active' : ''; ?>"<?php echo 'settings' === $tab ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'Settings', 'honk-me' ); ?></a>
 				<a href="<?php echo esc_url( self::url( 'log' ) ); ?>" class="nav-tab<?php echo 'log' === $tab ? ' nav-tab-active' : ''; ?>"<?php echo 'log' === $tab ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'Delivery log', 'honk-me' ); ?></a>
@@ -212,8 +212,13 @@ final class Honk_Admin {
 				<tr>
 					<th scope="row"><label for="honk-server-url"><?php esc_html_e( 'Server URL', 'honk-me' ); ?></label></th>
 					<td>
-						<input type="url" id="honk-server-url" class="regular-text code" name="<?php echo esc_attr( $opt ); ?>[server_url]" value="<?php echo esc_attr( $s['server_url'] ); ?>" placeholder="<?php echo esc_attr( Honk_Settings::DEFAULT_SERVER ); ?>">
-						<p class="description"><?php esc_html_e( 'Leave this as https://honk-me.app unless you run your own Honk server.', 'honk-me' ); ?></p>
+						<?php if ( Honk_Settings::can_change_server() ) : ?>
+							<input type="url" id="honk-server-url" class="regular-text code" name="<?php echo esc_attr( $opt ); ?>[server_url]" value="<?php echo esc_attr( $s['server_url'] ); ?>" placeholder="<?php echo esc_attr( Honk_Settings::DEFAULT_SERVER ); ?>">
+							<p class="description"><?php esc_html_e( 'Leave this as https://honk-honk.app unless you run your own Honk! Honk! server.', 'honk-me' ); ?></p>
+						<?php else : ?>
+							<input type="url" id="honk-server-url" class="regular-text code" value="<?php echo esc_attr( $s['server_url'] ); ?>" readonly>
+							<p class="description"><?php esc_html_e( 'Only a network administrator can change the server.', 'honk-me' ); ?></p>
+						<?php endif; ?>
 					</td>
 				</tr>
 				<tr>
@@ -229,7 +234,7 @@ final class Honk_Admin {
 									'<code>' . esc_html( Honk_Settings::mask_key( $key ) ) . '</code>'
 								);
 							} else {
-								esc_html_e( 'In Honk, open your project, go to Keys and create a new key. Nothing is sent until you save one here.', 'honk-me' );
+								esc_html_e( 'In Honk! Honk!, open your project, go to Keys and create a new key. Nothing is sent until you save one here.', 'honk-me' );
 							}
 							?>
 						</p>
@@ -276,7 +281,7 @@ final class Honk_Admin {
 								<option value="<?php echo esc_attr( $env ); ?>" <?php selected( $s['environment'], $env ); ?>><?php echo esc_html( $env ); ?></option>
 							<?php endforeach; ?>
 						</select>
-						<p class="description"><?php esc_html_e( 'Tells Honk whether this is your live site or a test copy. Automatic uses the environment type set in WordPress.', 'honk-me' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Tells Honk! Honk! whether this is your live site or a test copy. Automatic uses the environment type set in WordPress.', 'honk-me' ); ?></p>
 					</td>
 				</tr>
 				<tr>
@@ -294,14 +299,14 @@ final class Honk_Admin {
 								<option value="<?php echo esc_attr( $locale ); ?>" lang="<?php echo esc_attr( str_replace( '_', '-', $locale ) ); ?>" <?php selected( $s['language'], $locale ); ?>><?php echo esc_html( $name ); ?></option>
 							<?php endforeach; ?>
 						</select>
-						<p class="description"><?php esc_html_e( 'Notifications use the WordPress translations of Honk Me. Every language installed on this site is listed here; where a language has no translation yet, notifications are in English.', 'honk-me' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Notifications use the WordPress translations of the Honk! Honk! plugin. Every language installed on this site is listed here; where a language has no translation yet, notifications are in English.', 'honk-me' ); ?></p>
 					</td>
 				</tr>
 			</table>
 
 			<h2><?php esc_html_e( 'Events', 'honk-me' ); ?></h2>
-			<p><?php esc_html_e( 'Choose what you want to hear about and how loud each one should be, from Light honk to Blast. Honk groups repeats, so you only get a push when something needs you.', 'honk-me' ); ?></p>
-			<p><?php esc_html_e( 'Open Details under an event to choose what its notification says. The preview next to the choices shows how it will read in Honk.', 'honk-me' ); ?></p>
+			<p><?php esc_html_e( 'Choose what you want to hear about and how loud each one should be, from Info (Light) to Critical (Blast). Honk! Honk! groups repeats, so you only get a push when something needs you.', 'honk-me' ); ?></p>
+			<p><?php esc_html_e( 'Open Details under an event to choose what its notification says. The preview next to the choices shows how it will read in Honk! Honk!', 'honk-me' ); ?></p>
 			<?php
 			foreach ( Honk_Events::sections() as $section => $title ) {
 				self::render_section( $section, $title, $s );
@@ -337,7 +342,7 @@ final class Honk_Admin {
 		if ( 'forms' === $section ) {
 			$ids = array_values( array_filter( $ids, array( 'Honk_Events', 'is_available' ) ) );
 			if ( empty( $ids ) ) {
-				echo '<p class="description">' . esc_html__( 'No supported form plugin is active. Honk works with Contact Form 7, WPForms, Gravity Forms, Elementor Pro Forms, Fluent Forms and Ninja Forms.', 'honk-me' ) . '</p>';
+				echo '<p class="description">' . esc_html__( 'No supported form plugin is active. Honk! Honk! works with Contact Form 7, WPForms, Gravity Forms, Elementor Pro Forms, Fluent Forms and Ninja Forms.', 'honk-me' ) . '</p>';
 				return;
 			}
 			echo '<p class="description">' . esc_html__( 'Found automatically. Each notification is titled with the form’s name. What people entered is included only if you allow personal data above.', 'honk-me' ) . '</p>';
@@ -566,7 +571,7 @@ final class Honk_Admin {
 		?>
 		<fieldset class="honk-actions">
 			<legend><?php esc_html_e( 'Buttons', 'honk-me' ); ?></legend>
-			<p class="description"><?php esc_html_e( 'Shown with the notification in Honk. A button that emails or calls someone is only added while the notification includes their email address or phone number.', 'honk-me' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Shown in Honk! Honk! with the notification. A button that emails or calls someone is only added while the notification includes their email address or phone number.', 'honk-me' ); ?></p>
 			<ul class="honk-choices">
 				<?php
 				foreach ( $actions as $action => $need ) {
@@ -608,7 +613,7 @@ final class Honk_Admin {
 		$label = Honk_Events::label( $id );
 		if ( ! in_array( $id, Honk_Details::FORM_FIELD_EVENTS, true ) ) {
 			/* translators: %s: form plugin name, e.g. Fluent Forms */
-			echo '<p class="description">' . esc_html( sprintf( __( '%s doesn’t share a form’s list of fields with other plugins, so Honk includes every field or none.', 'honk-me' ), $label[0] ) ) . '</p>';
+			echo '<p class="description">' . esc_html( sprintf( __( '%s doesn’t share a form’s list of fields with other plugins, so Honk! Honk! includes every field or none.', 'honk-me' ), $label[0] ) ) . '</p>';
 			return;
 		}
 		$all   = Honk_Module_Forms::forms( $id );
@@ -712,7 +717,7 @@ final class Honk_Admin {
 						<?php if ( ! empty( $settings['heartbeat'] ) ) : ?>
 							<input type="hidden" name="<?php echo esc_attr( Honk_Settings::OPTION ); ?>[heartbeat]" value="1">
 						<?php endif; ?>
-						<p class="description"><strong><?php esc_html_e( 'Coming soon.', 'honk-me' ); ?></strong> <?php esc_html_e( 'Honk will let you know when this site goes quiet, even if it’s too broken to say so itself. The option appears here once your Honk server supports it.', 'honk-me' ); ?></p>
+						<p class="description"><strong><?php esc_html_e( 'Coming soon.', 'honk-me' ); ?></strong> <?php esc_html_e( 'Honk! Honk! will let you know when this site goes quiet, even if it’s too broken to say so itself. The option appears here once your Honk! Honk! server supports it.', 'honk-me' ); ?></p>
 					<?php endif; ?>
 				</td>
 			</tr>
@@ -733,7 +738,7 @@ final class Honk_Admin {
 			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Delivery log cleared.', 'honk-me' ) . '</p></div>';
 		}
 		?>
-		<p><?php esc_html_e( 'The last 50 notifications this site sent to Honk, newest first. They’re sent in the background and retried if Honk is busy or can’t be reached.', 'honk-me' ); ?></p>
+		<p><?php esc_html_e( 'The last 50 notifications this site sent to Honk! Honk!, newest first. They’re sent in the background and retried if Honk! Honk! is busy or can’t be reached.', 'honk-me' ); ?></p>
 		<table class="widefat striped honk-log">
 			<thead>
 				<tr>
@@ -796,7 +801,8 @@ final class Honk_Admin {
 	}
 
 	/**
-	 * The details column: HTTP status, error, attempts, message id.
+	 * The details column: HTTP status, error (with the request id), attempts, message id, and what
+	 * the server corrected in an accepted message.
 	 *
 	 * @param array $row Log row.
 	 * @return string
@@ -814,6 +820,9 @@ final class Honk_Admin {
 		}
 		if ( ! empty( $row['message_id'] ) ) {
 			$parts[] = (string) $row['message_id'];
+		}
+		if ( ! empty( $row['warnings'] ) && is_array( $row['warnings'] ) ) {
+			$parts[] = Honk_Client::describe( $row['warnings'] );
 		}
 		if ( ! empty( $row['attempts'] ) && (int) $row['attempts'] > 1 ) {
 			/* translators: %d: number of attempts */
@@ -851,13 +860,13 @@ final class Honk_Admin {
 		if ( ! current_user_can( self::CAPABILITY ) ) {
 			wp_send_json_error( array( 'message' => __( 'Sorry, you are not allowed to do that.', 'honk-me' ) ), 403 );
 		}
-		$server = isset( $_POST['server_url'] ) ? untrailingslashit( esc_url_raw( trim( sanitize_text_field( wp_unslash( $_POST['server_url'] ) ) ), array( 'https', 'http' ) ) ) : '';
+		$server = isset( $_POST['server_url'] ) && Honk_Settings::can_change_server() ? untrailingslashit( esc_url_raw( trim( sanitize_text_field( wp_unslash( $_POST['server_url'] ) ) ), array( 'https', 'http' ) ) ) : '';
 		$key    = isset( $_POST['api_key'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['api_key'] ) ) ) : '';
 		$server = '' !== $server ? $server : Honk_Settings::server_url();
 		$key    = '' !== $key ? $key : Honk_Settings::api_key();
 
 		if ( ! Honk_Settings::is_valid_server_url( $server ) ) {
-			wp_send_json_error( array( 'message' => __( 'The server URL must start with https:// (http:// works only for local addresses).', 'honk-me' ) ) );
+			wp_send_json_error( array( 'message' => __( 'The server URL must start with https://. A local or private address works only with HONK_ALLOW_LOCAL_SERVER in wp-config.php.', 'honk-me' ) ) );
 		}
 		if ( '' === $key ) {
 			wp_send_json_error( array( 'message' => __( 'Enter your API key first.', 'honk-me' ) ) );
@@ -868,7 +877,7 @@ final class Honk_Admin {
 				return array(
 					/* translators: %s: site name */
 					'title'   => sprintf( __( 'Test from %s', 'honk-me' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) ),
-					'message' => __( 'If you can read this, your site is connected to Honk. Sent from Settings → Honk.', 'honk-me' ),
+					'message' => __( 'If you can read this, your site is connected. Sent from Settings → Honk! Honk!', 'honk-me' ),
 				);
 			}
 		);
@@ -890,25 +899,26 @@ final class Honk_Admin {
 		Honk_Client::server_config( $server, true );
 
 		if ( $result['ok'] ) {
-			wp_send_json_success(
-				array(
-					'message' => sprintf(
-						/* translators: 1: message id, 2: duration in milliseconds */
-						__( 'It works. The test notification should be in your Honk inbox now (ID %1$s, %2$d ms).', 'honk-me' ),
-						$result['id'],
-						$result['ms']
-					),
-				)
+			$message = sprintf(
+				/* translators: 1: message id, 2: duration in milliseconds */
+				__( 'It works. The test notification should be in your Honk! Honk! inbox now (ID %1$s, %2$d ms).', 'honk-me' ),
+				$result['id'],
+				$result['ms']
 			);
+			if ( ! empty( $result['warnings'] ) ) {
+				// What the server corrected, as the delivery log shows it.
+				$message .= ' ' . Honk_Client::describe( $result['warnings'] );
+			}
+			wp_send_json_success( array( 'message' => $message ) );
 		}
 		if ( 0 === $result['status'] ) {
 			/* translators: 1: server URL, 2: error message */
 			$message = sprintf( __( 'Couldn’t reach %1$s: %2$s', 'honk-me' ), $server, $result['message'] );
 		} elseif ( 401 === $result['status'] ) {
-			$message = __( 'Honk didn’t accept this key. Check that you copied all of it and that it hasn’t been revoked in Honk.', 'honk-me' );
+			$message = __( 'Honk! Honk! didn’t accept this key. Check that you copied all of it and that it hasn’t been revoked in Honk! Honk!', 'honk-me' );
 		} else {
 			/* translators: 1: HTTP status, 2: error code, 3: error message */
-			$message = trim( sprintf( __( 'Honk returned an error (%1$d %2$s): %3$s', 'honk-me' ), $result['status'], $result['code'], $result['message'] ), ' :' );
+			$message = trim( sprintf( __( 'Honk! Honk! returned an error (%1$d %2$s): %3$s', 'honk-me' ), $result['status'], $result['code'], $result['message'] ), ' :' );
 		}
 		wp_send_json_error( array( 'message' => $message ) );
 	}
@@ -920,7 +930,7 @@ final class Honk_Admin {
 	 * @return array
 	 */
 	public static function woocommerce_tab( $tabs ) {
-		$tabs['honk'] = __( 'Honk', 'honk-me' );
+		$tabs['honk'] = __( 'Honk! Honk!', 'honk-me' );
 		return $tabs;
 	}
 
@@ -932,9 +942,9 @@ final class Honk_Admin {
 	public static function woocommerce_tab_content() {
 		$GLOBALS['hide_save_button'] = true; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WooCommerce's own flag that hides the Save button on a settings tab.
 		?>
-		<h2><?php esc_html_e( 'Honk', 'honk-me' ); ?></h2>
-		<p><?php esc_html_e( 'Order, payment, stock, customer and review notifications are set up under Settings → Honk, with the rest of the site’s notifications.', 'honk-me' ); ?></p>
-		<p><a class="button button-primary" href="<?php echo esc_url( self::url() ); ?>"><?php esc_html_e( 'Open Honk settings', 'honk-me' ); ?></a></p>
+		<h2><?php esc_html_e( 'Honk! Honk!', 'honk-me' ); ?></h2>
+		<p><?php esc_html_e( 'Order, payment, stock, customer and review notifications are set up under Settings → Honk! Honk!, with the rest of the site’s notifications.', 'honk-me' ); ?></p>
+		<p><a class="button button-primary" href="<?php echo esc_url( self::url() ); ?>"><?php esc_html_e( 'Open Honk! Honk! settings', 'honk-me' ); ?></a></p>
 		<?php
 	}
 }

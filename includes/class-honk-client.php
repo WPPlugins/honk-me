@@ -28,7 +28,30 @@ final class Honk_Client {
 	 * @return string
 	 */
 	public static function user_agent() {
-		return 'honk-wordpress/' . HONK_VERSION . ' (+https://honk-me.app)';
+		return 'honk-wordpress/' . HONK_VERSION . ' (+https://honk-honk.app)';
+	}
+
+	/**
+	 * POST to the Honk server: wp_safe_remote_post, which refuses local and private addresses,
+	 * unless a local server is allowed (Honk_Settings::allow_local_server).
+	 *
+	 * @param string $url  URL.
+	 * @param array  $args Request arguments.
+	 * @return array|WP_Error
+	 */
+	public static function remote_post( $url, array $args ) {
+		return Honk_Settings::allow_local_server() ? wp_remote_post( $url, $args ) : wp_safe_remote_post( $url, $args );
+	}
+
+	/**
+	 * GET from the Honk server, as remote_post.
+	 *
+	 * @param string $url  URL.
+	 * @param array  $args Request arguments.
+	 * @return array|WP_Error
+	 */
+	public static function remote_get( $url, array $args ) {
+		return Honk_Settings::allow_local_server() ? wp_remote_get( $url, $args ) : wp_safe_remote_get( $url, $args );
 	}
 
 	/**
@@ -39,12 +62,12 @@ final class Honk_Client {
 	 * @param string $body            JSON body.
 	 * @param string $idempotency_key Idempotency-Key header.
 	 * @param array  $options         Optional: timeout (seconds), blocking (bool).
-	 * @return array{ok: bool, status: int, code: string, message: string, id: string, duplicate: bool, retryable: bool, retry_after: int, ms: int}
+	 * @return array{ok: bool, status: int, code: string, message: string, id: string, duplicate: bool, retryable: bool, retry_after: int, ms: int, warnings: array, fields: array, request_id: string}
 	 */
 	public static function send( $server, $key, $body, $idempotency_key, array $options = array() ) {
 		$started  = microtime( true );
 		$blocking = ! isset( $options['blocking'] ) || (bool) $options['blocking'];
-		$response = wp_remote_post(
+		$response = self::remote_post(
 			$server . '/v1/messages',
 			array(
 				'timeout'     => isset( $options['timeout'] ) ? (float) $options['timeout'] : self::TIMEOUT,
@@ -92,29 +115,29 @@ final class Honk_Client {
 			$result              = self::result( true, $status, 'accepted', '', $ms );
 			$result['id']        = isset( $data['id'] ) ? (string) $data['id'] : '';
 			$result['duplicate'] = ! empty( $data['duplicate'] );
+			$result['warnings']  = self::problems( isset( $data['warnings'] ) ? $data['warnings'] : array() );
 			return $result;
 		}
 
-		$error   = isset( $data['error'] ) && is_array( $data['error'] ) ? $data['error'] : array();
-		$code    = isset( $error['code'] ) ? (string) $error['code'] : 'http_' . $status;
-		$message = isset( $error['message'] ) ? (string) $error['message'] : '';
-		if ( ! empty( $error['fields'] ) && is_array( $error['fields'] ) ) {
-			$fields = array();
-			foreach ( $error['fields'] as $field ) {
-				if ( is_array( $field ) && isset( $field['field'], $field['code'] ) ) {
-					$fields[] = $field['field'] . ': ' . $field['code'];
-				}
-			}
-			if ( $fields ) {
-				$message .= ' (' . implode( ', ', $fields ) . ')';
-			}
+		$error      = isset( $data['error'] ) && is_array( $data['error'] ) ? $data['error'] : array();
+		$code       = isset( $error['code'] ) ? (string) $error['code'] : 'http_' . $status;
+		$message    = isset( $error['message'] ) ? (string) $error['message'] : '';
+		$fields     = self::problems( isset( $error['fields'] ) ? $error['fields'] : array() );
+		$request_id = isset( $error['request_id'] ) ? (string) $error['request_id'] : (string) wp_remote_retrieve_header( $response, 'x-request-id' );
+		if ( $fields ) {
+			$message .= ' (' . self::describe( $fields ) . ')';
 		}
 		if ( '' === $message && $status >= 300 && $status < 400 ) {
 			$code    = 'redirect';
 			$message = 'The server replied with a redirect, which isn’t followed. Check the server URL.';
 		}
+		if ( '' !== $request_id ) {
+			$message = trim( $message . ' (request ' . $request_id . ')' );
+		}
 
-		$result = self::result( false, $status, $code, $message, $ms );
+		$result               = self::result( false, $status, $code, $message, $ms );
+		$result['fields']     = $fields;
+		$result['request_id'] = $request_id;
 
 		// A replay with a different body: the event was accepted before, so nothing is lost.
 		if ( 409 === $status && 'idempotency_conflict' === $code ) {
@@ -128,6 +151,43 @@ final class Honk_Client {
 			$result['retry_after'] = self::retry_after( wp_remote_retrieve_header( $response, 'retry-after' ) );
 		}
 		return $result;
+	}
+
+	/**
+	 * The server's field list of an error (error.fields) or of an accepted message (warnings):
+	 * field, code and message of each, as strings.
+	 *
+	 * @param mixed $items List from the response.
+	 * @return array<int, array{field: string, code: string, message: string}>
+	 */
+	public static function problems( $items ) {
+		$out = array();
+		foreach ( is_array( $items ) ? $items : array() as $item ) {
+			if ( is_array( $item ) && isset( $item['field'], $item['code'] ) ) {
+				$out[] = array(
+					'field'   => (string) $item['field'],
+					'code'    => (string) $item['code'],
+					'message' => isset( $item['message'] ) ? (string) $item['message'] : '',
+				);
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * A field list for the delivery log: "title: truncated, actions[1].url: ignored".
+	 *
+	 * @param array $items problems().
+	 * @return string
+	 */
+	public static function describe( array $items ) {
+		$parts = array();
+		foreach ( $items as $item ) {
+			if ( is_array( $item ) && isset( $item['field'], $item['code'] ) ) {
+				$parts[] = $item['field'] . ': ' . $item['code'];
+			}
+		}
+		return implode( ', ', $parts );
 	}
 
 	/**
@@ -172,6 +232,9 @@ final class Honk_Client {
 			'retryable'   => false,
 			'retry_after' => 0,
 			'ms'          => $ms,
+			'warnings'    => array(),
+			'fields'      => array(),
+			'request_id'  => '',
 		);
 	}
 
@@ -190,7 +253,7 @@ final class Honk_Client {
 				return $cached;
 			}
 		}
-		$response = wp_remote_get(
+		$response = self::remote_get(
 			$server . '/v1/config',
 			array(
 				'timeout'     => self::TIMEOUT,
@@ -219,11 +282,27 @@ final class Honk_Client {
 	 * @return bool
 	 */
 	public static function server_supports( $server, $capability, $fetch = true ) {
+		return true === self::server_capability( $server, $capability, $fetch );
+	}
+
+	/**
+	 * What the server reports for a capability: true or false, or null when that isn't known
+	 * (nothing cached and $fetch false, or the server couldn't be reached).
+	 *
+	 * @param string $server     Server URL.
+	 * @param string $capability Key in /v1/config.
+	 * @param bool   $fetch      Ask the server when nothing is cached.
+	 * @return bool|null
+	 */
+	public static function server_capability( $server, $capability, $fetch = true ) {
 		if ( $fetch ) {
 			$config = self::server_config( $server );
 		} else {
 			$config = get_transient( self::CONFIG_TRANSIENT . md5( $server ) );
 		}
-		return is_array( $config ) && isset( $config[ $capability ] ) && true === $config[ $capability ];
+		if ( ! is_array( $config ) || array() === $config ) {
+			return null;
+		}
+		return isset( $config[ $capability ] ) && true === $config[ $capability ];
 	}
 }
